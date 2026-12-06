@@ -8,6 +8,7 @@ import {
   buildGeocodeUrl,
   interpretForecastResponse,
   mapForecast,
+  mapGeocode,
   parseForecastQuery,
   DEFAULT_CURRENT,
   DEFAULT_DAILY,
@@ -212,3 +213,43 @@ test("oversized geocode name fails locally", () => {
   assert.equal(result.status, 400);
   assert.match(result.reason, /name must be at most/);
 });
+
+test("mapForecast rejects null, empty-string, and non-number coordinates while accepting 0", () => {
+  for (const bad of [
+    { latitude: null, longitude: 13.41 },
+    { latitude: "", longitude: 13.41 },
+    { latitude: 52.52, longitude: null },
+    { latitude: 52.52, longitude: "" },
+    { latitude: "52.52", longitude: "13.41" },
+    { latitude: undefined, longitude: undefined },
+  ]) {
+    assert.throws(() => mapForecast(bad), /missing latitude or longitude/);
+  }
+
+  const origin = mapForecast({ latitude: 0, longitude: 0 });
+  assert.equal(origin.location.latitude, 0);
+  assert.equal(origin.location.longitude, 0);
+});
+
+test("mapGeocode skips entries with null, empty-string, or non-number coordinates while keeping 0", () => {
+  const places = mapGeocode({
+    results: [
+      { id: 1, name: "NullLat", latitude: null, longitude: 13.41 },
+      { id: 2, name: "EmptyLon", latitude: 52.52, longitude: "" },
+      { id: 3, name: "StringCoords", latitude: "52.52", longitude: "13.41" },
+      { id: 4, name: "NullIsland", latitude: 0, longitude: 0 },
+      { id: 5, name: "Berlin", latitude: 52.52, longitude: 13.41 },
+    ],
+  });
+  assert.deepEqual(
+    places.map((p) => p.name),
+    ["NullIsland", "Berlin"],
+  );
+});
+
+test("cli.js sets process.exitCode instead of calling process.exit()", () => {
+  const cliSrc = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../src/cli.js"), "utf8");
+  assert.doesNotMatch(cliSrc, /\bprocess\.exit\s*\(/);
+  assert.match(cliSrc, /\bprocess\.exitCode\s*=/);
+});
+

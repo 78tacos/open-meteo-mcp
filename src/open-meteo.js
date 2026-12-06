@@ -343,11 +343,16 @@ export function mapForecast(body) {
     throw new Error("forecast body must be a JSON object");
   }
   const raw = /** @type {Record<string, unknown>} */ (body);
-  const latitude = Number(raw.latitude);
-  const longitude = Number(raw.longitude);
-  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+  if (
+    typeof raw.latitude !== "number" ||
+    !Number.isFinite(raw.latitude) ||
+    typeof raw.longitude !== "number" ||
+    !Number.isFinite(raw.longitude)
+  ) {
     throw new Error("forecast is missing latitude or longitude");
   }
+  const latitude = raw.latitude;
+  const longitude = raw.longitude;
 
   /** @type {Forecast} */
   const forecast = {
@@ -621,11 +626,16 @@ export function mapGeocode(body) {
       continue;
     }
     const row = /** @type {Record<string, unknown>} */ (item);
-    const latitude = Number(row.latitude);
-    const longitude = Number(row.longitude);
-    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+    if (
+      typeof row.latitude !== "number" ||
+      !Number.isFinite(row.latitude) ||
+      typeof row.longitude !== "number" ||
+      !Number.isFinite(row.longitude)
+    ) {
       continue;
     }
+    const latitude = row.latitude;
+    const longitude = row.longitude;
     /** @type {GeocodePlace} */
     const place = {
       id: Number(row.id) || 0,
