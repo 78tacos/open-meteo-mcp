@@ -54,7 +54,8 @@ async function main() {
   const command = argv[0];
   if (!command || command === "help" || command === "--help" || command === "-h") {
     printHelp();
-    process.exit(command ? 0 : 2);
+    process.exitCode = command ? 0 : 2;
+    return;
   }
 
   const { flags, positional } = parseFlags(argv.slice(1));
@@ -74,14 +75,15 @@ async function main() {
     default:
       printHelp();
       process.stderr.write(`unknown command: ${command}\n`);
-      process.exit(2);
+      process.exitCode = 2;
+      return;
   }
 
   process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
-  process.exit(result && result.ok ? 0 : 1);
+  process.exitCode = result && result.ok ? 0 : 1;
 }
 
 main().catch((err) => {
   process.stderr.write(`${err instanceof Error ? err.message : String(err)}\n`);
-  process.exit(1);
+  process.exitCode = 1;
 });
